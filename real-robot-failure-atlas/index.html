@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fc">
+  <meta name="description" content="基于真实机器人操作录像，按数据集查看错误分布、标注覆盖和实拍录像案例。">
+  <title>真机操作失败图谱</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#taxonomy">跳到正文</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>真机失败图谱</a>
+      <nav aria-label="主导航"><a href="#taxonomy">错误分类</a><a href="#statistics">分布统计</a><a href="#cases">录像案例</a><a href="#sources">数据与方法</a></nav>
+      <a class="header-download" href="episodes.csv" download>下载数据表</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div class="hero-grid">
+        <div class="hero-text">
+          <p class="kicker"><span></span>真实机器人 · 操作任务</p>
+          <h1 id="hero-title">真机操作<br><em>失败图谱</em></h1>
+          <p class="lede">把真机录像中的失败按类型整理，查看每种错误在公开数据里出现了多少次，再回到现场看它是怎么发生的。</p>
+          <div class="hero-actions"><a class="primary-button" href="#cases">浏览录像案例</a><a class="plain-link" href="#statistics">查看分布统计</a></div>
+        </div>
+        <div id="featured" class="featured"></div>
+      </div>
+      <div id="summary" class="summary" aria-label="数据概览"></div>
+    </section>
+
+    <section class="wrap section" id="taxonomy" aria-labelledby="taxonomy-heading">
+      <div class="section-head">
+        <div><p class="kicker section-kicker">TAXONOMY</p><h2 id="taxonomy-heading">错误怎么分</h2></div>
+        <p>按录像中可以观察到的错误归类。同一条轨迹可能同时涉及多个错误，例如目标被移动后，机械臂继续沿原位置抓取。</p>
+      </div>
+      <div id="taxonomy-cards" class="taxonomy-grid"></div>
+      <div id="taxonomy-detail" class="taxonomy-detail" aria-live="polite"></div>
+    </section>
+
+    <section class="stat-section section" id="statistics" aria-labelledby="statistics-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <div><p class="kicker section-kicker">DISTRIBUTION</p><h2 id="statistics-heading">各类错误出现多少次</h2></div>
+          <p>按同一套分类查看数据集和作者公开的真机评测示例。占比以当前范围内已确认错误类型的记录为分母。</p>
+        </div>
+        <div class="scope-picker">
+          <div class="select-wrap"><label for="scope-filter">统计范围</label><select id="scope-filter"></select></div>
+          <p id="scope-context" role="status"></p>
+        </div>
+        <div class="stats-grid">
+          <article class="panel chart-panel">
+            <div class="panel-head"><div><h3>错误标签占比</h3><p id="chart-caption"></p></div><span id="chart-denominator" class="denominator"></span></div>
+            <div id="chart" class="chart" aria-label="按错误类型统计的占比和条数"></div>
+          </article>
+          <article class="panel composition-panel">
+            <div class="panel-head"><div><h3>记录组成</h3><p>成败、异常、恢复和示范</p></div></div>
+
+            <div id="composition" class="composition"></div>
+            <p class="panel-note" id="scope-method"></p>
+          </article>
+        </div>
+        <details class="panel breakdown" id="breakdown">
+          <summary>查看各数据划分的精确条数</summary>
+          <div class="table-area" id="matrix"></div>
+        </details>
+        <details class="panel breakdown" id="source-coverage">
+          <summary>原始规模、已公开范围与本地收录</summary>
+          <p class="panel-note coverage-note">论文试次、公开视频文件和本地已分类试次各有自己的计数单位。下表按来源列出对应范围。</p>
+          <div class="table-area" id="source-coverage-table"></div>
+        </details>
+        <details class="panel breakdown" id="failure-review">
+          <summary>查看逐条录像复核</summary>
+          <div class="public-audit-toolbar">
+            <span id="failure-review-heading" role="status"></span>
+            <div class="select-wrap"><label for="review-source">来源</label><select id="review-source"></select></div>
+            <div class="select-wrap"><label for="review-status">复核状态</label><select id="review-status"></select></div>
+            <a href="failure-review.csv" download>下载复核 CSV</a>
+          </div>
+          <div class="table-area" id="failure-review-table"></div>
+        </details>
+        <details class="panel breakdown" id="public-audit">
+          <summary>公开真机录像的逐段核查</summary>
+          <div class="public-audit-toolbar">
+            <p id="public-audit-heading" role="status"></p>
+            <button class="quiet-button" id="public-audit-reset" type="button" hidden>查看当前范围的所有录像</button>
+            <a href="public-trials.csv" download>下载逐段核查 CSV</a>
+          </div>
+          <div class="table-area" id="public-audit-table"></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="wrap section" id="cases" aria-labelledby="cases-heading">
+      <div class="section-head">
+        <div><p class="kicker section-kicker">VIDEO LIBRARY</p><h2 id="cases-heading">错误现场</h2></div>
+        <p>按错误、来源或结局筛选。目标移位的案例标出原片时间，便于逐段比较最终失败和后来恢复。</p>
+      </div>
+      <div class="gallery-toolbar">
+        <div class="select-wrap"><label for="group-filter">错误大类</label><select id="group-filter"></select></div>
+        <div class="select-wrap"><label for="type-filter">错误类型</label><select id="type-filter"></select></div>
+        <div class="select-wrap"><label for="source-filter">来源</label><select id="source-filter"></select></div>
+        <div class="select-wrap"><label for="outcome-filter">结局</label><select id="outcome-filter">
+          <option value="">全部结局</option><option value="fail">最终失败</option><option value="recovery">后来恢复</option><option value="demo">对照示范</option>
+        </select></div>
+        <div class="search-wrap"><label for="search">搜索案例</label><input id="search" type="search" placeholder="例如：方块、插座或 SO-100"></div>
+      </div>
+      <div class="gallery-meta"><p id="case-count" aria-live="polite"></p><button id="clear-filters" class="quiet-button" type="button" hidden>清除筛选</button></div>
+      <div class="gallery" id="gallery"></div>
+      <div class="more-row"><button id="show-more" class="outline-button" type="button" hidden>显示更多案例</button></div>
+    </section>
+
+    <section class="wrap section sources-section" id="sources" aria-labelledby="sources-heading">
+      <div class="section-head">
+        <div><p class="kicker section-kicker">PROVENANCE</p><h2 id="sources-heading">数据与方法</h2></div>
+        <p>这里记录原始来源、实际纳入的数据范围和分类依据，供逐条复核。</p>
+      </div>
+      <div class="panel table-area" id="source-table"></div>
+      <div class="method-grid">
+        <article><h3>分类映射</h3><p>沿用 11 种错误。依据原始细标注、明确的故障模式、任务编号说明或可复核录像归类。只有成败结果或粗略异常标记的记录保留原状态。</p></article>
+        <article><h3>计数与去重</h3><p>RoboFail 的切片和 SAFE 的多视角按原试次合并。30 条共享 PushChair 只计入 Sentinel，1,539 条共享 ViFailback 录像在跨库汇总中只计一次。多标签可跨行，比例之和可能超过 100%。</p></article>
+        <article><h3>案例与适用范围</h3><p>播放跳转时间来自作者标注或录像复核。ViFailback 的避错关键帧保留其原含义。CycleVLA 和 React When You Need To 的公开视频可在统计中单独选择。目前公开入口提供的是作者选录。视频汇编和论文汇总数字不折算成逐条记录。</p></article>
+      </div>
+      <ul class="case-source-links" id="case-source-links" aria-label="论文补充录像来源"></ul>
+      <div class="source-actions"><a class="outline-button" href="episodes.csv" download>下载逐条统计 CSV</a><a href="https://arxiv.org/html/2609.21369v1" target="_blank" rel="noopener">FailTime 论文</a><a href="https://arxiv.org/html/2505.12224" target="_blank" rel="noopener">RoboFAC 论文</a><a href="https://huggingface.co/datasets/sii-rhos-ai/ViFailback-Dataset" target="_blank" rel="noopener">ViFailback 录像来源</a></div>
+    </section>
+  </main>
+
+  <footer><div class="wrap footer-inner"><span>真机操作失败图谱</span><span>录像与标注归原发布者 · 2026-11-20 更新</span><a href="#top">返回顶部</a></div></footer>
+
+  <dialog id="player" aria-labelledby="player-title">
+    <div class="player-inner">
+      <div class="player-heading"><div><p id="player-source" class="kicker"></p><h2 id="player-title"></h2></div><button id="close-player" class="close-button" type="button" aria-label="关闭录像">×</button></div>
+      <video id="player-video" controls muted playsinline preload="metadata"></video>
+      <div class="player-data"><span id="player-position"></span><button id="seek-onset" class="outline-button" type="button">跳到失败起点</button></div>
+      <div class="player-incident" id="player-incident" role="group" aria-label="移位与重新对齐时间" hidden></div>
+      <p id="player-caption"></p>
+      <div id="player-tags" class="case-tags"></div>
+      <p id="player-trace" class="trace"></p>
+      <div class="player-links">
+        <a id="player-link" href="#" target="_blank" rel="noopener">打开原始数据文件</a>
+        <a id="player-paper" href="#" target="_blank" rel="noopener" hidden>查看原论文</a>
+        <a id="player-license" href="#" target="_blank" rel="noopener" hidden>查看许可</a>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
