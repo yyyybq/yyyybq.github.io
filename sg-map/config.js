@@ -18,6 +18,7 @@ window.SGMAP_CONFIG = {
   categories: [
     { key: "eat", group: "eat", label: "正餐", icon: "🍜", color: "#E4572E" },
     { key: "dessert", group: "eat", label: "甜品", icon: "🍰", color: "#EC7A9C" },
+    { key: "gelato", group: "eat", label: "Gelato", icon: "🍨", color: "#3FA7B5" },
     { key: "drink", group: "drink", label: "咖啡", icon: "☕", color: "#8D5A3B" },
     { key: "bar", group: "drink", label: "酒馆", icon: "🍸", color: "#3D5A98" },
     { key: "play", label: "玩·体验", icon: "🎡", color: "#1F8A70" },
