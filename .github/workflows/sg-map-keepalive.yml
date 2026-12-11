@@ -1,11 +1,12 @@
 # 新加坡探店地图（/sg-map）保活：Supabase 免费版一周没有活动会暂停项目。
-# 这里每 3 天读一次数据库（只读、用公开 key），算作项目活动。
+# 只读请求不算活动（2026-12 实测被暂停过），所以这里每天调用一次 sgmap_heartbeat()：
+# 它只更新一行心跳时间戳（一次真实写入），再读一次地点表。
 # 另外，GitHub 会自动停用 60 天没有提交的仓库里的定时任务，所以每次运行时把自己重新启用一次。
 name: sg-map keep-alive
 
 on:
   schedule:
-    - cron: "17 3 */3 * *" # 每 3 天一次，UTC 03:17（新加坡 11:17）
+    - cron: "17 3 * * *" # 每天一次，UTC 03:17（新加坡 11:17）
   workflow_dispatch:
 
 permissions:
@@ -16,11 +17,16 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Read from Supabase (counts as project activity)
+      - name: Write a heartbeat and read from Supabase (counts as project activity)
         env:
           SUPABASE_URL: https://akzakeqyiwhscuykbqfk.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_9SjzkExmEjMdz-S3maJ-EQ_ImiOk2qv
         run: |
+          hb=$(curl -sS -o hb.json -w '%{http_code}' -X POST \
+            "$SUPABASE_URL/rest/v1/rpc/sgmap_heartbeat" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" -d '{}')
+          echo "heartbeat HTTP $hb"; cat hb.json; echo
+          test "$hb" = "200"
           code=$(curl -sS -o body.json -w '%{http_code}' \
             "$SUPABASE_URL/rest/v1/places?select=id&limit=1" \
             -H "apikey: $SUPABASE_PUBLISHABLE_KEY")

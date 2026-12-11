@@ -56,3 +56,21 @@ on conflict (id) do update
   set public = excluded.public,
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
+
+-- 4. 保活心跳 -------------------------------------------------------------
+-- 只读请求不算 Supabase 的「活动」（2026-12 实测：每 3 天读一次，项目仍被暂停）。
+-- 这个函数只会更新 sgmap_kv 里 key='heartbeat' 这一行的时间戳，公开 key 可以调用，
+-- 但碰不到其他任何数据。GitHub Actions 每天调用一次。
+create or replace function public.sgmap_heartbeat()
+returns timestamptz
+language sql
+security definer
+set search_path = public
+as $$
+  insert into public.sgmap_kv (key, value, updated_at)
+  values ('heartbeat', to_jsonb(now()), now())
+  on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at
+  returning updated_at;
+$$;
+revoke all on function public.sgmap_heartbeat() from public;
+grant execute on function public.sgmap_heartbeat() to anon, authenticated;
