@@ -532,7 +532,9 @@
                     `<button type="button" data-zoom="${i}" aria-label="查看大图 ${i + 1}"><img src="${esc(imgUrl(im.path))}" alt="${esc(p.name)} 图 ${i + 1}" loading="${i ? "lazy" : "eager"}" decoding="async"></button>`,
                 )
                 .join("")}</div>
-              ${imgs.length > 1 ? `<span class="carousel-counter">1 / ${imgs.length}</span>` : ""}
+              ${imgs.length > 1 ? `<span class="carousel-counter">1 / ${imgs.length}</span>
+              <button type="button" class="nav-btn prev" data-step="-1" aria-label="上一张" hidden>‹</button>
+              <button type="button" class="nav-btn next" data-step="1" aria-label="下一张">›</button>` : ""}
             </div>`
           : ""
       }
@@ -566,10 +568,7 @@
     const track = $(".carousel-track", detailEl);
     const counter = $(".carousel-counter", detailEl);
     if (track && counter) {
-      track.addEventListener("scroll", () => {
-        const i = Math.round(track.scrollLeft / track.clientWidth);
-        counter.textContent = `${i + 1} / ${imgs.length}`;
-      }, { passive: true });
+      track.addEventListener("scroll", () => syncSlider(track, $(".carousel", detailEl), counter), { passive: true });
     }
     if (pan) panIntoView(id);
   }
@@ -585,8 +584,27 @@
     history.replaceState(null, "", location.pathname + location.search);
   }
 
+  // 左右切换图片：手指滑动、点 ‹ › 按钮、电脑上按方向键都可以
+  const slideIndex = (track) => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+  function stepSlider(track, dir) {
+    const n = track.children.length;
+    const j = Math.max(0, Math.min(n - 1, slideIndex(track) + dir));
+    track.scrollTo({ left: j * track.clientWidth, behavior: "smooth" });
+  }
+  function syncSlider(track, wrap, counter) {
+    const n = track.children.length;
+    const i = Math.min(n - 1, slideIndex(track));
+    if (counter) counter.textContent = n > 1 ? `${i + 1} / ${n}` : "";
+    const prev = $(".prev", wrap);
+    const next = $(".next", wrap);
+    if (prev) prev.hidden = n < 2 || i <= 0;
+    if (next) next.hidden = n < 2 || i >= n - 1;
+  }
+
   detailEl.addEventListener("click", (e) => {
     if (e.target.closest("[data-close-detail]")) return closeDetail();
+    const step = e.target.closest("[data-step]");
+    if (step) return stepSlider($(".carousel-track", detailEl), Number(step.dataset.step));
     const zoom = e.target.closest("[data-zoom]");
     if (zoom) return openLightbox(placeById(state.selectedId), Number(zoom.dataset.zoom));
     if (e.target.closest("[data-edit]")) {
@@ -632,19 +650,21 @@
     const imgs = p.images || [];
     lbTrack.innerHTML = imgs.map((im, i) => `<img src="${esc(imgUrl(im.path))}" alt="${esc(p.name)} 图 ${i + 1}">`).join("");
     lightbox.hidden = false;
-    lbCounter.textContent = imgs.length > 1 ? `${start + 1} / ${imgs.length}` : "";
-    requestAnimationFrame(() => (lbTrack.scrollLeft = start * lbTrack.clientWidth));
+    requestAnimationFrame(() => {
+      lbTrack.scrollLeft = start * lbTrack.clientWidth;
+      syncSlider(lbTrack, lightbox, lbCounter);
+    });
   }
   function closeLightbox() {
     lightbox.hidden = true;
     lbTrack.innerHTML = "";
   }
-  lbTrack.addEventListener("scroll", () => {
-    const n = lbTrack.children.length;
-    if (n > 1) lbCounter.textContent = `${Math.round(lbTrack.scrollLeft / lbTrack.clientWidth) + 1} / ${n}`;
-  }, { passive: true });
+  lbTrack.addEventListener("scroll", () => syncSlider(lbTrack, lightbox, lbCounter), { passive: true });
   $("#lightbox-close").addEventListener("click", closeLightbox);
-  lbTrack.addEventListener("click", closeLightbox);
+  lightbox.addEventListener("click", (e) => {
+    const step = e.target.closest("[data-step]");
+    if (step) stepSlider(lbTrack, Number(step.dataset.step));
+  });
 
   // ======================================================================
   // 添加 / 编辑
@@ -1193,6 +1213,12 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const dir = e.key === "ArrowLeft" ? -1 : 1;
+      if (!lightbox.hidden) stepSlider(lbTrack, dir);
+      else if (!detailEl.hidden && editorEl.hidden && $(".carousel-track", detailEl)) stepSlider($(".carousel-track", detailEl), dir);
+      return;
+    }
     if (e.key !== "Escape") return;
     if (!lightbox.hidden) closeLightbox();
     else if (!editorEl.hidden) closeEditor();
